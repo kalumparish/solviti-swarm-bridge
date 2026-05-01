@@ -1,0 +1,41 @@
+name: SOLVITI Swarm Advisory Packet
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */3 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-swarm:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install viresclient
+
+      - name: Generate SOLVITI Swarm packet
+        env:
+          VIRES_TOKEN: ${{ secrets.VIRES_TOKEN }}
+        run: |
+          python scripts/fetch_swarm.py
+
+      - name: Commit latest packet
+        run: |
+          git config user.name "SOLVITI Swarm Bridge"
+          git config user.email "actions@github.com"
+          git add data/solviti_swarm_latest.json
+          git commit -m "Update SOLVITI Swarm advisory packet" || echo "No changes to commit"
+          git push
